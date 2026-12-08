@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): before 1.0, a minor version may break configs or the module API.
 
+## [0.20.0] - 2026-12-08
+
+### Added
+
+- `--newest-first` and `--server-memory-limit`, with `--serve`: send viewers that join late the newest data first, so they show the live data at once, and set how much history the server keeps for them (1 GiB by default).
+
 ## [0.19.0] - 2026-12-08
 
 ### Added
@@ -280,6 +286,7 @@ Requires Rerun 0.40 (pinned), and therefore NumPy 2: run the bridge in its own e
 
 First version: a config-driven bridge with `image`, `camera_info`, `laserscan`, `pointcloud2`, `particle_cloud`, `odometry`, `robot_description` and `joint_states` modules.
 
+[0.20.0]: https://github.com/justagist/ros_rerun_bridge/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/justagist/ros_rerun_bridge/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/justagist/ros_rerun_bridge/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/justagist/ros_rerun_bridge/compare/v0.17.0...v0.17.1
