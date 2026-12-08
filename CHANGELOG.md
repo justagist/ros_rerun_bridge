@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): before 1.0, a minor version may break configs or the module API.
 
+## [Unreleased]
+
+### Added
+
+- `--newest-first` and `--server-memory-limit`, with `--serve`: send viewers that join late the newest data first, so they show the live data at once, and set how much history the server keeps for them (1 GiB by default).
+
 ## [0.19.0] - 2026-12-08
 
 ### Added

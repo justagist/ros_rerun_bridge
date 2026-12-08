@@ -60,7 +60,12 @@ def open_sink(args: argparse.Namespace) -> None:
     if args.stdout:
         rec.stdout()
     elif args.serve:
-        serve(args.allow_origin, open_browser=not args.headless)
+        serve(
+            args.allow_origin,
+            open_browser=not args.headless,
+            memory_limit=args.server_memory_limit,
+            newest_first=args.newest_first,
+        )
     elif args.connect:
         rec.connect_grpc(args.url)
     elif args.save is not None:
@@ -69,14 +74,18 @@ def open_sink(args: argparse.Namespace) -> None:
         rec.spawn()
 
 
-def serve(allowed_origins: list[str] | None, open_browser: bool) -> None:
+def serve(allowed_origins: list[str] | None, open_browser: bool, memory_limit: str, newest_first: bool) -> None:
     """Host a gRPC server and a web viewer, as `rr.script_setup` does for --serve, and print how to connect.
 
     Args:
         allowed_origins: Extra origins whose web viewers may connect to the gRPC server.
         open_browser: Open the web viewer in a browser on this machine.
+        memory_limit: The most log data the server keeps for viewers that connect late, e.g. `1GiB` or `10%`.
+        newest_first: Send viewers that connect late the newest data first, rather than in the order it was logged.
     """
-    grpc_url = rr.get_global_data_recording().serve_grpc(cors_allow_origin=allowed_origins)
+    grpc_url = rr.get_global_data_recording().serve_grpc(
+        cors_allow_origin=allowed_origins, server_memory_limit=memory_limit, newest_first=newest_first
+    )
     rr.serve_web_viewer(open_browser=open_browser, connect_to=grpc_url)
     # The web viewer only connects when given the server in its `url` parameter
     print(
@@ -122,6 +131,19 @@ def run(argv: list[str] | None = None) -> None:
         metavar="PATTERN",
         help="With --serve: also let web viewers served from these origins connect, e.g. 'http://192.168.1.10:*' "
         "(by default only localhost and rerun.io). Repeatable.",
+    )
+    bridge_grp.add_argument(
+        "--server-memory-limit",
+        default="1GiB",
+        metavar="LIMIT",
+        help="With --serve: the most log data kept for viewers that connect late, e.g. '200MB' or '10%%' of the RAM "
+        "(default: %(default)s). The oldest is dropped first.",
+    )
+    bridge_grp.add_argument(
+        "--newest-first",
+        action="store_true",
+        help="With --serve: send viewers that connect late the newest data first, so they show the live data at "
+        "once and fill in the history behind it. By default they get the history first, in the order it was logged.",
     )
 
     # Group: Rerun SDK options (show separately)

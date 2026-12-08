@@ -6,7 +6,18 @@ To view a bridge running on a robot or server, start it with `--serve`:
 ros-rerun-bridge --config <config.yaml> --serve
 ```
 
-It hosts a gRPC server (port 9876) and a web viewer (port 9090), both on all network interfaces, and prints how to connect. Any number of viewers can connect and disconnect at any time; one that joins late gets the recent history, up to 1 GiB.
+It hosts a gRPC server (port 9876) and a web viewer (port 9090), both on all network interfaces, and prints how to connect. Any number of viewers can connect and disconnect at any time; one that joins late gets the recent history (see [Viewers that join late](#viewers-that-join-late)).
+
+## Viewers that join late
+
+The server keeps the recent history for viewers that join late, up to 1 GiB by default, dropping the oldest first. A viewer that joins gets that history first, in the order it was logged, so it plays through it before it shows the live data. To change that:
+
+```bash
+ros-rerun-bridge --config <config.yaml> --serve --newest-first --server-memory-limit 200MB
+```
+
+* `--newest-first` sends the newest data first: the viewer shows the live data at once, and the history fills in behind it.
+* `--server-memory-limit` sets how much history is kept, e.g. `200MB`, or `10%` of the RAM. Less history is quicker to send to a viewer that joins, but it cannot scroll back as far. It does not limit what a viewer keeps once it has received it.
 
 ## Native viewer
 

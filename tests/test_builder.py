@@ -183,6 +183,39 @@ def test_a_module_that_cannot_be_built_stops_the_bridge(start, tmp_path, capsys)
 
 
 @pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        ([], {"server_memory_limit": "1GiB", "newest_first": False}),
+        (["--server-memory-limit", "200MB", "--newest-first"], {"server_memory_limit": "200MB", "newest_first": True}),
+    ],
+)
+def test_serve_keeps_history_for_late_viewers_as_the_options_say(monkeypatch, argv, expected):
+    served = {}
+
+    class Recording:
+        def serve_grpc(self, **kwargs):
+            served.update(kwargs)
+            return "rerun+http://127.0.0.1:9876/proxy"
+
+        def flush(self):
+            pass
+
+    class Node:
+        def destroy_node(self):
+            pass
+
+    monkeypatch.setattr(main.rr, "init", lambda **kwargs: None)
+    monkeypatch.setattr(main.rr, "get_global_data_recording", Recording)
+    monkeypatch.setattr(main.rr, "serve_web_viewer", lambda **kwargs: None)
+    monkeypatch.setattr(main.rclpy, "init", lambda **kwargs: None)
+    monkeypatch.setattr(main.rclpy, "spin", lambda node, executor: None)
+    monkeypatch.setattr(main.rclpy.executors, "MultiThreadedExecutor", lambda: None)
+    monkeypatch.setattr(main, "BridgeNode", lambda cfg: Node())
+    main.run(["--auto", "--serve", "--headless", *argv])
+    assert {key: served[key] for key in expected} == expected
+
+
+@pytest.mark.parametrize(
     ("ros_distro", "reason"),
     [(None, "ROS is not sourced"), ("jazzy", "rclpy is compiled for its distro's Python, not Python")],
 )
