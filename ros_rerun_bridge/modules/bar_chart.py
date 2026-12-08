@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from operator import attrgetter
 from typing import Any
 
 import numpy as np
@@ -14,7 +13,7 @@ from ..config import ModuleConfig
 from ..context import BridgeContext
 from ..registry import REGISTRY
 from ..types import Rgba, StrictParamsModel
-from ..utils.fields import check_field, is_array
+from ..utils.fields import check_field, field_getter, is_array
 
 
 class BarChartParams(StrictParamsModel):
@@ -51,7 +50,7 @@ class BarChartModule(TopicToComponentModule):
         field_type = check_field(self._resolve_msg_type(), self.params.field)
         if not is_array(field_type):
             raise ValueError(f"field '{self.params.field}' is {field_type}, not an array")
-        self._get = attrgetter(self.params.field)
+        self._get = field_getter(self.params.field)
 
     def _extract_time(self, msg: Any) -> Time | None:
         header = getattr(msg, "header", None)

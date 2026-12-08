@@ -304,6 +304,8 @@ Plots numeric fields of any message type as time series. Set the message type wi
 
 * Fields are checked against the message type on start. A field that does not exist, or is not a number or an array of numbers, is an error.
 * An array is plotted as one series per element. When a message's array is shorter than earlier ones, the series for the missing elements have a gap.
+* A field inside an array of messages, e.g. `markers.pose.position.x` on a `MarkerArray`, is an array too, with one value per element. Name its series after a string field of the elements with `names_field`, e.g. `markers.ns`. A path through two arrays, e.g. `markers.points.x`, is an error.
+* Bools are plotted as 0 and 1.
 * Each series follows its element's position in the array. If elements change meaning between messages, as on `/joint_states` with several publishers covering different joints, a series mixes values from different joints: set `names_field` to follow each element by its name instead.
 * Values are plotted as they are. Non-finite values, such as a `Range`'s `+inf` "no detection" readings, leave a gap.
 * Messages are plotted at their header's stamp, or at the time they are received if they have no header or a zero stamp.
@@ -311,7 +313,7 @@ Plots numeric fields of any message type as time series. Set the message type wi
 
 | Param | Default | |
 | --- | --- | --- |
-| `fields` | required | Dotted paths to the fields to plot, e.g. `range` or `twist.twist.linear.x`. |
+| `fields` | required | Dotted paths to the fields to plot, e.g. `range`, `twist.twist.linear.x` or `markers.pose.position.x`. |
 | `style` | `lines` | `lines` or `points`. |
 | `names` | entity path and element index | Series names, one per array element. |
 | `names_field` | none | Dotted path to an array of strings naming the array fields' elements, e.g. `name` on a `JointState`. Each element is then plotted on `<entity_path>/<field>/<name>`, as a series named after it, whatever its position in the array or whichever publisher sent it. An empty array field is skipped, as a `JointState`'s `velocity` and `effort` may be; otherwise each array field must have a value per name. Cannot be used with `names`. |
@@ -367,7 +369,7 @@ Rerun gives each series a colour of its own.
 
 Draws an array field of any message type as a bar chart, one bar per element, e.g. joint efforts or battery cell voltages. Set the message type with `msg_type`. The chart shows the array at the viewer's time cursor, so scrubbing the timeline replays it.
 
-The field is checked against the message type on start: one that does not exist, or is not an array of numbers, is an error.
+The field is checked against the message type on start: one that does not exist, or is not an array of numbers, is an error. A field inside an array of messages, e.g. `markers.scale.x`, is an array with one value per element.
 
 The chart's y axis fits the bars shown, so it rescales as the values change: Rerun 0.40 has no setting to fix it.
 

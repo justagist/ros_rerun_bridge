@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from operator import attrgetter
 from typing import Any, Literal
 
 import numpy as np
@@ -15,14 +14,15 @@ from ..config import ModuleConfig
 from ..context import BridgeContext
 from ..registry import REGISTRY
 from ..types import StrictParamsModel
-from ..utils.fields import check_field, field_type, is_array, is_string_array
+from ..utils.fields import check_field, field_getter, field_type, is_array, is_string_array
 
 
 class ScalarsParams(StrictParamsModel):
     """Parameters for the ScalarsModule."""
 
     fields: list[str] = Field(min_length=1)
-    """Dotted paths to the numeric fields, or arrays of numbers, to plot, e.g. `range` or `twist.twist.linear.x`."""
+    """Dotted paths to the numeric fields, or arrays of numbers, to plot, e.g. `range` or `twist.twist.linear.x`. A
+    path can go through an array of messages, e.g. `markers.pose.position.x`, giving a value per element."""
     style: Literal["lines", "points"] = "lines"
     """Draw each series as a line or as points."""
     names: list[str] | None = None
@@ -100,14 +100,14 @@ class ScalarsModule(TopicToComponentModule):
                 raise ValueError(f"names_field '{names_field}' is {names_type}, not an array of strings")
             if single := [field for field, ros_type in field_types.items() if not is_array(ros_type)]:
                 raise ValueError(f"names_field names array elements, and {', '.join(single)} is not an array")
-            self._names = attrgetter(names_field)
+            self._names = field_getter(names_field)
         if self.params.variance is not None:
             # One variance, applied to every element: arrays of variances could mismatch the values on every message
             if is_array(variance_type := check_field(msg_type, self.params.variance)):
                 raise ValueError(f"variance '{self.params.variance}' is {variance_type}, not a single number")
-        self._variance = attrgetter(self.params.variance) if self.params.variance is not None else None
+        self._variance = field_getter(self.params.variance) if self.params.variance is not None else None
         self._fields = {
-            f"{self.entity_path}/{field.replace('.', '/')}": attrgetter(field) for field in self.params.fields
+            f"{self.entity_path}/{field.replace('.', '/')}": field_getter(field) for field in self.params.fields
         }
         self._field_names = dict(zip(self._fields, self.params.fields))
         self._sizes: dict[str, int] = {}

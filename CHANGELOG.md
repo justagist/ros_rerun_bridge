@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): before 1.0, a minor version may break configs or the module API.
 
+## [Unreleased]
+
+### Added
+
+- `scalars` and `bar_chart` fields can go through an array of messages, e.g. `markers.pose.position.x` on a `MarkerArray`, giving a value per element. `scalars` names each element's series after a field of the element with `names_field`, e.g. `markers.ns`.
+
 ## [0.18.0] - 2026-11-05
 
 ### Added
