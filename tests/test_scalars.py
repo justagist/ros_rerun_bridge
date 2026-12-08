@@ -4,9 +4,11 @@ import math
 
 import pytest
 from builtin_interfaces.msg import Time as TimeMsg
+from geometry_msgs.msg import Vector3
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import BatteryState, JointState, Range
 from std_msgs.msg import Float64
+from visualization_msgs.msg import Marker, MarkerArray
 
 import rerun as rr
 
@@ -50,6 +52,20 @@ def test_shorter_arrays_are_padded_to_leave_gaps_in_the_series_they_lack(node, b
     assert scalars(recording, "/plots/position")[-1] == pytest.approx([0.4, math.nan, math.nan], nan_ok=True)
 
 
+def test_fields_through_an_array_of_messages_are_plotted_as_one_series_per_element(node, build, recording):
+    build_scalars(build, "visualization_msgs.msg.MarkerArray", "markers.pose.position.x")
+    markers = [Marker(), Marker()]
+    markers[0].pose.position.x, markers[1].pose.position.x = 0.5, 1.5
+    node.publish(MarkerArray(markers=markers))
+    assert scalars(recording, "/plots/markers/pose/position/x") == [[0.5, 1.5]]
+
+
+def test_bools_are_plotted_as_zero_and_one(node, build, recording):
+    build_scalars(build, "visualization_msgs.msg.MarkerArray", "markers.frame_locked")
+    node.publish(MarkerArray(markers=[Marker(frame_locked=True), Marker(frame_locked=False)]))
+    assert scalars(recording, "/plots/markers/frame_locked") == [[1.0, 0.0]]
+
+
 def test_non_finite_values_are_kept_to_break_the_line(node, build, recording):
     build_scalars(build, "sensor_msgs.msg.Range", "range")
     node.publish(Range(range=math.inf))
@@ -78,7 +94,12 @@ def test_values_are_logged_at_their_stamp_or_receive_time(node, build, recording
         ("sensor_msgs.msg.JointState", ["name"], "is sequence<string>, not a number"),
         ("std_msgs.msg.Byte", ["data"], "is octet, not a number"),
         ("sensor_msgs.msg.Range", ["range.x"], "'range' is not a message"),
-        ("visualization_msgs.msg.MarkerArray", ["markers.id"], "'markers' is not a message"),
+        (
+            "visualization_msgs.msg.MarkerArray",
+            ["markers.points.x"],
+            "'markers.points' is an array inside an array of messages",
+        ),
+        ("visualization_msgs.msg.MarkerArray", ["markers.pose"], "is sequence<geometry_msgs/Pose>, not a number"),
     ],
 )
 def test_invalid_config_is_an_error(build, msg_type, fields, error):
@@ -251,6 +272,21 @@ def test_named_fields_with_as_many_values_as_names_are_required(node, build):
     build_named(build, "position")
     node.publish(JointState(name=["shoulder", "elbow"], position=[0.1]))
     assert "'position' has 1 values for the 2 names in 'name'" in node.log_messages[-2][1]
+
+
+def test_elements_of_an_array_of_messages_can_be_named_by_one_of_their_fields(node, build, recording):
+    build(
+        "scalars",
+        entity_path="plots",
+        msg_type="visualization_msgs.msg.MarkerArray",
+        params={"fields": ["markers.scale.x"], "names_field": "markers.ns"},
+    )
+    node.publish(
+        MarkerArray(markers=[Marker(ns="left", scale=Vector3(x=0.1)), Marker(ns="right", scale=Vector3(x=0.2))])
+    )
+    node.publish(MarkerArray(markers=[Marker(ns="right", scale=Vector3(x=0.3))]))
+    assert scalars(recording, "/plots/markers/scale/x/left") == [[0.1]]
+    assert scalars(recording, "/plots/markers/scale/x/right") == [[0.2], [0.3]]
 
 
 def test_named_elements_can_be_measurements(node, build, recording):

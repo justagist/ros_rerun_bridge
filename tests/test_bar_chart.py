@@ -3,6 +3,7 @@
 import pytest
 from builtin_interfaces.msg import Time as TimeMsg
 from sensor_msgs.msg import JointState
+from visualization_msgs.msg import Marker, MarkerArray
 
 
 def build_bars(build, **params):
@@ -22,6 +23,14 @@ def test_each_message_logs_its_array_as_bars(node, build, recording):
     # Logged as a 1D tensor
     assert [row["BarChart:values"][0]["buffer"] for row in rows] == [[1.0, -2.0, 0.5], [1.5, -1.0]]
     assert rows[0]["BarChart:color"] == [0xFF8000FF]
+
+
+def test_a_field_through_an_array_of_messages_is_drawn_as_a_bar_per_element(node, build, recording):
+    build(
+        "bar_chart", entity_path="bars", msg_type="visualization_msgs.msg.MarkerArray", params={"field": "markers.id"}
+    )
+    node.publish(MarkerArray(markers=[Marker(id=3), Marker(id=7)]))
+    assert recording.rows("/bars")[0]["BarChart:values"][0]["buffer"] == [3, 7]
 
 
 def test_bars_are_logged_at_their_stamp(node, build, recording):
